@@ -7,7 +7,7 @@ class RegistrationUser(BaseModel):
     username: str
     password: str
     group_number: Optional[str] = None
-    city: str = "Москва"
+    city: str = "Псков"
 
 class ResponseUser(BaseModel):
     """Что возвращаем студенту после регистрации"""

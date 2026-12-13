@@ -1,8 +1,10 @@
+import requests
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import Lesson
 from app.schemas import LessonCreate, LessonResponse
+from app.routers.pskgu_parser import parse_pskgu_schedule, convert_to_lesson_format
 
 router = APIRouter(prefix="/lessons", tags=["lessons"])
 
@@ -57,3 +59,61 @@ def delete_lesson(lesson_id: int, db: Session = Depends(get_db)):
     db.delete(db_lesson)
     db.commit()
     return {"message": "Урок удалён"}
+
+@router.post("/import-pskgu")
+def import_from_pskgu(
+    user_id: int,
+    group_id: str,
+    weeks_ahead: int = 2,
+    db: Session = Depends(get_db)
+):
+    """Импортировать расписание с сайта ПсковГУ."""
+    try:
+        raw_lessons = parse_pskgu_schedule(group_id, weeks_ahead)
+        
+        if not raw_lessons:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Расписание для группы {group_id} не найдено"
+            )
+        
+        lessons_data = convert_to_lesson_format(raw_lessons)
+        
+        created_count = 0
+        errors = []
+        
+        for lesson_data in lessons_data:
+            try:
+                existing = db.query(Lesson).filter(
+                    Lesson.user_id == user_id,
+                    Lesson.day_of_week == lesson_data['day_of_week'],
+                    Lesson.lesson_number == lesson_data['lesson_number']
+                ).first()
+                
+                if existing:
+                    errors.append(
+                        f"Урок {lesson_data['day_of_week']} #{lesson_data['lesson_number']} уже существует"
+                    )
+                    continue
+                
+                lesson = Lesson(user_id=user_id, **lesson_data)
+                db.add(lesson)
+                created_count += 1
+                
+            except Exception as e:
+                errors.append(f"Ошибка при создании урока: {str(e)}")
+        
+        if created_count > 0:
+            db.commit()
+        
+        return {
+            "created": created_count,
+            "total_parsed": len(lessons_data),
+            "errors": errors
+        }
+        
+    except requests.RequestException as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Ошибка при загрузке расписания: {str(e)}"
+        )
