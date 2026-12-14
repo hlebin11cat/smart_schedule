@@ -68,3 +68,13 @@ class LessonResponse(BaseModel):
     teacher: Optional[str]
     class Config:
         from_attributes = True
+
+class UserLogin(BaseModel):
+    """Схема для входа в систему"""
+    username: str
+    password: str
+
+class ResponseToken(BaseModel):
+    """Что возвращаем после успешного входа"""
+    token: str
+    user_id: int

@@ -66,3 +66,31 @@ def add_link_to_task(task_id: int, link: CreateTaskLink, db: Session = Depends(g
 def get_task_links(task_id: int, db: Session = Depends(get_db)):
     """Получить все ссылки задачи."""
     return db.query(TaskLink).filter(TaskLink.task_id == task_id).all()
+
+@router.put("/{task_id}", response_model=ResponseTask)
+def update_task(task_id: int, task: CreateTask, db: Session = Depends(get_db)):
+    """Обновить задачу."""
+    db_task = db.query(Task).filter(Task.id == task_id).first()
+    if not db_task:
+        raise HTTPException(status_code=404, detail="Задача не найдена")
+
+    for key, value in task.model_dump().items():
+        setattr(db_task, key, value)
+    
+    db.commit()
+    db.refresh(db_task)
+    return db_task
+
+@router.delete("/{task_id}/links/{link_id}")
+def delete_link_from_task(task_id: int, link_id: int, db: Session = Depends(get_db)):
+    """Удалить ссылку из задачи."""
+    db_link = db.query(TaskLink).filter(
+        TaskLink.id == link_id,
+        TaskLink.task_id == task_id
+    ).first()
+    if not db_link:
+        raise HTTPException(status_code=404, detail="Ссылка не найдена")
+    
+    db.delete(db_link)
+    db.commit()
+    return {"message": "Ссылка удалена"}
