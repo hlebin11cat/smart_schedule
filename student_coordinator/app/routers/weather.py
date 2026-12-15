@@ -1,10 +1,12 @@
 import requests
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
+import os
+from dotenv import load_dotenv
 
+load_dotenv()
+API_KEY = os.getenv("WEATHER_API_KEY")
 router = APIRouter(prefix="/weather", tags=["weather"])
-
-API_KEY = "16c8fba1839fc9973ffce6b121788de1"
 
 class WeatherResponse(BaseModel):
     city: str

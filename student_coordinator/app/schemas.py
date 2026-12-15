@@ -89,6 +89,7 @@ class ResponseAdvice(BaseModel):
     text: str
     tags: str
     target_group: str
+    reactions: list = []
 
 class CreateReaction(BaseModel):
     emoji: str

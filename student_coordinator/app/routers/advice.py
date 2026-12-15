@@ -27,6 +27,7 @@ def get_advice_for_user(user_id: int, db: Session = Depends(get_db)):
     
     for adv in all_advice:
         if adv.target_group == "all" or adv.target_group == user.group_number:
+            adv.reactions = db.query(Reaction).filter(Reaction.advice_id == adv.id).all()
             result.append(adv)
             
     return result

@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Обзор · Smart Schedule</title>
+
+<style>
+:root{--ink:#0d0b1e;--surface:#161331;--surface2:#1d1940;--text:#f4f1ff;--muted:#a9a3cc;--warm:#f6e7c8;--violet:#7c5cff;--magenta:#ff4d9d;--amber:#ffb020;--sky:#38bdf8;--mint:#34d399;--red:#ff5470;--accent:var(--violet);--soft:rgba(124,92,255,.16);--line:rgba(124,92,255,.3);--nav:68px;--ui:'Segoe UI',system-ui,sans-serif;--mono:'Consolas',monospace}
+body[data-route=schedule]{--accent:var(--sky);--soft:rgba(56,189,248,.14);--line:rgba(56,189,248,.32)}
+body[data-route=tasks]{--accent:var(--amber);--soft:rgba(255,176,32,.14);--line:rgba(255,176,32,.32)}
+body[data-route=advice]{--accent:var(--magenta);--soft:rgba(255,77,157,.14);--line:rgba(255,77,157,.32)}
+body[data-route=weather]{--accent:var(--mint);--soft:rgba(52,211,153,.14);--line:rgba(52,211,153,.32)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:var(--ui);background:var(--ink);color:var(--text);min-height:100vh;overflow-x:hidden;line-height:1.5}
+body::before{content:"";position:fixed;inset:0;z-index:-3;background:radial-gradient(60% 50% at 12% 8%,rgba(124,92,255,.22),transparent 60%),radial-gradient(50% 45% at 88% 12%,rgba(255,77,157,.14),transparent 60%),radial-gradient(55% 55% at 70% 92%,rgba(56,189,248,.12),transparent 60%),var(--ink)}
+::selection{background:var(--violet);color:#fff}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button,input,textarea,select{font-family:inherit}
+.aurora{position:fixed;inset:0;z-index:-2;pointer-events:none;overflow:hidden}
+.aurora span{position:absolute;border-radius:50%;filter:blur(90px);opacity:.45;animation:drift 50s ease-in-out infinite alternate}
+.a1{width:520px;height:520px;left:-140px;top:-120px;background:radial-gradient(circle,var(--violet),transparent 70%)}
+.a2{width:460px;height:460px;right:-120px;top:22%;background:radial-gradient(circle,var(--magenta),transparent 70%);animation-duration:62s!important;animation-delay:-20s}
+.a3{width:560px;height:560px;left:28%;bottom:-260px;background:radial-gradient(circle,var(--sky),transparent 70%);animation-duration:70s!important;animation-delay:-35s}
+@keyframes drift{to{transform:translate(110px,-80px) scale(1.12)}}
+.grain{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.05;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+*{scrollbar-width:thin;scrollbar-color:var(--violet) var(--surface)}
+::-webkit-scrollbar{width:10px;height:8px}
+::-webkit-scrollbar-track{background:var(--surface)}
+::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--violet),var(--magenta));border-radius:8px;border:2px solid var(--surface)}
+::-webkit-scrollbar-thumb:hover{background:var(--magenta)}
+.nav{position:fixed;top:0;left:0;right:0;z-index:50;height:var(--nav);display:flex;align-items:center;gap:12px;padding:0 20px;background:rgba(13,11,30,.8);backdrop-filter:blur(14px);border-bottom:1px solid transparent;border-image:linear-gradient(90deg,var(--violet),var(--magenta),var(--amber)) 1}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text);font-weight:800;white-space:nowrap}
+.brand-badge{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:1.2rem;background:linear-gradient(135deg,var(--violet),var(--magenta));box-shadow:0 4px 18px rgba(124,92,255,.45)}
+.brand small{display:block;font-weight:500;font-size:.64rem;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.nav-links{display:flex;gap:6px;margin-left:6px}
+.nav-link{padding:8px 14px;border-radius:999px;text-decoration:none;color:var(--muted);font-weight:600;font-size:.92rem;white-space:nowrap;border:1px solid transparent;transition:.2s}
+.nav-link:hover{color:var(--text);background:rgba(255,255,255,.05)}
+.nav-link.active{color:var(--accent);background:var(--soft);border-color:var(--line)}
+.nav-dot{width:9px;height:9px;border-radius:50%;background:var(--mint);margin-left:auto}
+.nav-dot.loading{background:var(--amber);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.3}}
+.user-chip{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:5px 6px 5px 14px}
+.user-chip label{font-size:.78rem;color:var(--muted);white-space:nowrap}
+.user-chip input{width:60px;text-align:center}
+.user-chip button{border:none;border-radius:999px;padding:7px 14px;cursor:pointer;font-weight:700;font-size:.82rem;color:#fff;background:linear-gradient(135deg,var(--violet),var(--magenta))}
+input,textarea,select{padding:10px 13px;border-radius:12px;border:1px solid var(--line);background:var(--ink);color:var(--text);font-size:.95rem}
+input:focus,textarea:focus{border-color:var(--accent);outline:none}
+::placeholder{color:rgba(169,163,204,.55)}
+.btn{border:none;border-radius:12px;padding:11px 20px;cursor:pointer;font-weight:700;font-size:.95rem;color:#fff;background:linear-gradient(135deg,var(--violet),var(--magenta));box-shadow:0 6px 20px rgba(124,92,255,.35);transition:.15s}
+.btn:hover{transform:translateY(-2px)}
+.btn:disabled{opacity:.55;cursor:wait}
+.btn-ghost{background:var(--surface);border:1px solid var(--line);color:var(--text);box-shadow:none}
+.icon-btn{width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer;font-size:1rem}
+.icon-btn.spinning{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.nav .btn{padding:9px 16px;font-size:.88rem;white-space:nowrap}
+main{max-width:1180px;margin:0 auto;padding:calc(var(--nav) + 30px) 22px 60px}
+.view{display:none}
+.view.active{display:block}
+.view.enter .stagger{animation:rise .55s cubic-bezier(.2,.7,.2,1) both;animation-delay:var(--d,0ms)}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+.kicker{font-size:.72rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
+h1{font-size:2.4rem;font-weight:800;letter-spacing:-.02em}
+h2{font-size:1.3rem;font-weight:800;margin-bottom:14px;display:flex;align-items:center;gap:10px}
+h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+.date-line{color:var(--muted);margin-top:6px;text-transform:capitalize}
+.card{background:linear-gradient(180deg,var(--surface),var(--surface2));border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:18px;box-shadow:0 12px 34px rgba(5,3,16,.45)}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.grid-2 .card{margin-bottom:0}
+.mt{margin-top:18px}
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:22px}
+.wx-chip{display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:999px;padding:10px 18px;cursor:pointer;font-weight:600;transition:.15s}
+.wx-chip:hover{transform:translateY(-2px);background:var(--soft)}
+.wx-chip .t{font-family:var(--mono);font-size:1.25rem;color:var(--sky)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+.tile{background:linear-gradient(180deg,var(--surface),var(--surface2));border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.tile .num{font-family:var(--mono);font-size:2rem;font-weight:700;color:var(--accent)}
+.tile .lbl{color:var(--muted);font-size:.82rem}
+.tile.fire .num{color:var(--amber)}.tile.done .num{color:var(--mint)}.tile.info .num{color:var(--sky)}
+.chart{display:flex;align-items:flex-end;gap:12px;height:150px;padding-top:20px}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px}
+.bar-val{font-family:var(--mono);font-size:.8rem;color:var(--muted)}
+.bar{width:100%;max-width:52px;border-radius:8px 8px 4px 4px;min-height:4px;transition:.2s}
+.bar:hover{filter:brightness(1.3)}
+.bar.zero{opacity:.3}
+.bar-day{font-size:.78rem;color:var(--muted);font-weight:600}
+.mini{display:flex;align-items:center;gap:12px;background:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.mini:last-child{margin-bottom:0}
+.mini-num{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-family:var(--mono);font-weight:700;background:var(--soft);color:var(--accent);flex-shrink:0}
+.mini-title{font-weight:700;font-size:.95rem}
+.mini-sub{color:var(--muted);font-size:.8rem}
+.day-section{margin-bottom:20px}
+.day-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.today-badge{font-size:.7rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);background:var(--accent);border-radius:999px;padding:3px 10px}
+.day-section.today .card{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.lesson{display:flex;gap:14px;padding:12px 0;border-bottom:1px dashed rgba(169,163,204,.18)}
+.lesson:first-child{padding-top:0}.lesson:last-child{border:none;padding-bottom:0}
+.lesson-num{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-family:var(--mono);font-weight:700;background:var(--soft);color:var(--accent);border:1px solid var(--line);flex-shrink:0}
+.lesson-subj{font-weight:700}
+.lesson-meta,.sch-summary{color:var(--muted);font-size:.85rem}
+.sch-summary{margin-bottom:18px}
+.day-empty{color:var(--muted);font-style:italic;font-size:.9rem}
+.toolbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.search-box{flex:1;min-width:220px;position:relative}
+.search-box input{width:100%;padding-left:38px}
+.search-box::before{content:"🔍";position:absolute;left:12px;top:50%;transform:translateY(-50%);opacity:.7}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:8px 14px;cursor:pointer;font-weight:600;font-size:.85rem;transition:.2s}
+.chip.active{color:var(--accent);background:var(--soft);border-color:var(--accent)}
+.task-count{color:var(--muted);font-size:.85rem;margin-left:auto}
+.form-grid{display:grid;grid-template-columns:2fr 2fr 1fr auto;gap:12px;align-items:end}
+.field label{display:block;font-size:.78rem;font-weight:700;color:var(--muted);margin-bottom:6px}
+.field input,.field textarea{width:100%}
+.field textarea{resize:vertical;min-height:84px}
+.hint{font-size:.78rem;color:var(--muted);margin-top:6px}
+.item{background:linear-gradient(180deg,var(--surface),var(--surface2));border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:12px;transition:.18s}
+.item:hover{border-color:var(--accent);transform:translateY(-2px)}
+.task-card{display:flex;gap:14px;align-items:flex-start}
+.status-dot{width:12px;height:12px;border-radius:50%;margin-top:6px;flex-shrink:0;background:var(--violet);box-shadow:0 0 10px var(--violet)}
+.status-dot.done{background:var(--mint);box-shadow:0 0 10px var(--mint)}
+.status-dot.overdue{background:var(--red);box-shadow:0 0 10px var(--red)}
+.status-dot.urgent{background:var(--amber);box-shadow:0 0 10px var(--amber)}
+.task-body{flex:1;min-width:0}
+.task-title{font-weight:700;overflow-wrap:anywhere}
+.task-title.done{text-decoration:line-through;color:var(--muted)}
+.task-desc{color:var(--muted);font-size:.87rem;margin-top:3px;overflow-wrap:anywhere}
+.links-count{font-size:.78rem;color:var(--sky)}
+.dl-chip{font-size:.78rem;font-weight:700;border-radius:999px;padding:5px 12px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.dl-chip.urgent{color:var(--amber);border-color:rgba(255,176,32,.5);background:rgba(255,176,32,.1)}
+.dl-chip.overdue{color:var(--red);border-color:rgba(255,84,112,.5);background:rgba(255,84,112,.1)}
+.dl-chip.done{color:var(--mint);border-color:rgba(52,211,153,.5);background:rgba(52,211,153,.1)}
+.advice-card{position:relative}
+.advice-text{white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:10px;padding-right:36px}
+.tag-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.tag{font-size:.76rem;font-weight:700;color:var(--accent);background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+.target-badge{font-size:.78rem;color:var(--muted);font-style:italic}
+.advice-del{position:absolute;top:14px;right:14px;width:32px;height:32px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer}
+.advice-del:hover{color:var(--red);border-color:rgba(255,84,112,.5)}
+.reactions,.react-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.react-row{padding-top:10px;border-top:1px dashed rgba(169,163,204,.18);gap:6px}
+.reaction-badge{font-size:.92rem;background:var(--ink);border:1px solid var(--line);border-radius:999px;padding:4px 12px}
+.reaction-badge b{font-family:var(--mono);color:var(--accent);margin-left:4px}
+.react-btn{border:1px solid transparent;background:var(--ink);border-radius:999px;padding:5px 11px;cursor:pointer;font-size:1.05rem;transition:.15s}
+.react-btn:hover{background:var(--soft);border-color:var(--line);transform:scale(1.18)}
+.react-btn.pop{animation:pop .35s}
+@keyframes pop{40%{transform:scale(1.45)}}
+.wx-hero{display:flex;align-items:center;gap:28px;flex-wrap:wrap;border-radius:16px;padding:34px;border:1px solid var(--line);background:linear-gradient(135deg,var(--soft),var(--surface) 55%)}
+.wx-hero.cold{background:linear-gradient(135deg,rgba(56,189,248,.22),var(--surface) 60%)}
+.wx-hero.freeze{background:linear-gradient(135deg,rgba(124,92,255,.24),var(--surface) 60%)}
+.wx-hero.warm{background:linear-gradient(135deg,rgba(255,176,32,.2),var(--surface) 60%)}
+.wx-icon{width:110px;height:110px;filter:drop-shadow(0 6px 18px rgba(56,189,248,.35))}
+.wx-emoji{font-size:5rem;line-height:1}
+.wx-temp{font-family:var(--mono);font-size:4rem;font-weight:700;line-height:1}
+.wx-desc{font-size:1.2rem;text-transform:capitalize;margin-top:6px}
+.wx-city,.wx-updated{color:var(--muted);font-size:.85rem}
+.wx-updated{font-family:var(--mono);margin-top:8px}
+.wx-hint{margin-top:18px;padding:14px 18px;border-radius:12px;background:var(--ink);border:1px solid var(--line);color:var(--warm)}
+.wx-actions{margin-top:16px}
+.skel{height:74px;border-radius:14px;margin-bottom:12px;border:1px solid var(--line);background:linear-gradient(100deg,var(--surface) 40%,var(--surface2) 50%,var(--surface) 60%);background-size:200% 100%;animation:shimmer 1.4s infinite linear}
+@keyframes shimmer{to{background-position:-200% 0}}
+.empty{border:1px dashed var(--line);border-radius:14px;padding:30px 22px;text-align:center;color:var(--muted)}
+.empty .e{font-size:2.2rem;display:block;margin-bottom:8px}
+.empty .btn{margin-top:14px}
+.error{border:1px solid rgba(255,84,112,.45);background:rgba(255,84,112,.08);border-radius:14px;padding:20px;text-align:center}
+.error p{color:var(--muted);margin:6px 0 12px;font-size:.9rem}
+.toasts{position:fixed;right:20px;bottom:20px;z-index:70;display:flex;flex-direction:column;gap:10px;max-width:min(380px,calc(100vw - 40px))}
+.toast{display:flex;align-items:center;gap:12px;background:var(--surface2);border:1px solid var(--line);border-left:4px solid var(--sky);border-radius:12px;padding:13px 16px;box-shadow:0 12px 30px rgba(5,3,16,.6);animation:tin .3s}
+.toast.success{border-left-color:var(--mint)}.toast.error{border-left-color:var(--red)}
+.toast span{flex:1;font-size:.9rem;overflow-wrap:anywhere}
+.toast button{border:none;background:transparent;color:var(--muted);cursor:pointer}
+.toast.out{animation:tout .25s forwards}
+@keyframes tin{from{opacity:0;transform:translateX(30px)}}
+@keyframes tout{to{opacity:0;transform:translateX(30px)}}
+footer{max-width:1180px;margin:0 auto;padding:0 22px 34px;color:var(--muted);font-size:.8rem;text-align:center}
+@media(max-width:980px){.stats{grid-template-columns:repeat(2,1fr)}.grid-2,.form-grid{grid-template-columns:1fr}h1{font-size:2rem}}
+@media(max-width:680px){:root{--nav:118px}.nav{flex-wrap:wrap;height:var(--nav);padding:10px 14px;align-content:center}.nav-links{order:3;width:100%;overflow-x:auto;margin:0}.nav-dot{margin-left:auto}.user-chip label,.brand small{display:none}main{padding-left:14px;padding-right:14px}.wx-temp{font-size:3rem}.wx-hero{padding:22px}.task-card{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body data-route="overview">
+<div class="aurora" aria-hidden="true"><span class="a1"></span><span class="a2"></span><span class="a3"></span></div>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="nav">
+  <a class="brand" href="#/overview"><span class="brand-badge">🎓</span><span>Smart Schedule<small>ПсковГУ · умное расписание</small></span></a>
+  <nav class="nav-links" aria-label="Модули">
+    <a class="nav-link" href="#/overview" data-route="overview">Обзор</a>
+    <a class="nav-link" href="#/schedule" data-route="schedule">Расписание</a>
+    <a class="nav-link" href="#/tasks" data-route="tasks">Задачи</a>
+    <a class="nav-link" href="#/advice" data-route="advice">Советы</a>
+    <a class="nav-link" href="#/weather" data-route="weather">Погода</a>
+  </nav>
+  <span class="nav-dot" id="nav-dot" title="Соединение с сервером"></span>
+  <form class="user-chip" id="user-form"><label for="user-id">ID студента</label><input type="number" id="user-id" min="1" value="1"><button type="submit">Загрузить</button></form>
+  <button class="icon-btn" id="btn-reload" type="button" data-action="reload-all" aria-label="Обновить всё">⟳</button>
+  <button class="btn" type="button" data-action="focus-task">＋ Задача</button>
+</header>
+<main>
+  <section class="view" id="view-overview">
+    <div class="hero stagger" style="--d:0ms">
+      <div><div class="kicker">Обзор дня</div><h1 id="ov-greeting">Привет, студент</h1><div class="date-line" id="ov-date"></div></div>
+      <button class="wx-chip" type="button" data-action="go-weather"><span id="ov-wx-emoji">🌡️</span><span class="t" id="ov-wx-temp">—</span><span id="ov-wx-desc">погода загружается…</span></button>
+    </div>
+    <div class="stats stagger" style="--d:70ms" id="ov-stats"></div>
+    <div class="grid-2">
+      <div class="card stagger" style="--d:140ms"><h2>📊 Нагрузка по дням</h2><div class="chart" id="ov-chart"></div></div>
+      <div class="card stagger" style="--d:210ms"><h2>📅 Сегодняшние пары</h2><div id="ov-today"><div class="skel"></div></div></div>
+    </div>
+    <div class="card mt stagger" style="--d:280ms"><h2>🔥 Горящие дедлайны</h2><div id="ov-burning"><div class="skel"></div></div></div>
+  </section>
+  <section class="view" id="view-schedule">
+    <div class="kicker stagger">Модуль · Расписание</div><h1 class="stagger" style="--d:60ms">📅 Моё расписание</h1>
+    <p class="sch-summary stagger" style="--d:120ms" id="sch-summary">Загрузка недели…</p>
+    <div id="sch-grid"><div class="skel"></div><div class="skel"></div></div>
+  </section>
+  <section class="view" id="view-tasks">
+    <div class="kicker stagger">Модуль · Задачи</div><h1 class="stagger" style="--d:60ms">📋 Мои задачи</h1>
+    <div class="card stagger" style="--d:120ms"><h2>✏️ Новая задача</h2>
+      <form id="task-form" class="form-grid">
+        <div class="field"><label for="t-title">Название *</label><input id="t-title" required maxlength="120" placeholder="Сдать матан"></div>
+        <div class="field"><label for="t-desc">Описание</label><input id="t-desc" maxlength="300" placeholder="Решить все варианты"></div>
+        <div class="field"><label for="t-date">Дедлайн</label><input id="t-date" type="date"></div>
+        <button class="btn" id="t-submit" type="submit">Добавить</button>
+      </form>
+    </div>
+    <div class="toolbar stagger" style="--d:180ms">
+      <div class="search-box"><input id="task-search" type="search" placeholder="Поиск по названию… (клавиша /)" aria-label="Поиск задач"></div>
+      <div class="chips" id="task-filters">
+        <button class="chip active" type="button" data-action="chip" data-filter="all">Все</button>
+        <button class="chip" type="button" data-action="chip" data-filter="active">Активные</button>
+        <button class="chip" type="button" data-action="chip" data-filter="done">Сделано</button>
+        <button class="chip" type="button" data-action="chip" data-filter="hot">🔥 Горит</button>
+      </div>
+      <select id="task-sort" aria-label="Сортировка"><option value="deadline">Ближний дедлайн</option><option value="newest">Сначала новые</option><option value="title">По названию</option></select>
+      <button class="chip" type="button" data-action="reset">Сброс</button>
+      <span class="task-count" id="task-count"></span>
+    </div>
+    <div id="task-list"><div class="skel"></div><div class="skel"></div></div>
+  </section>
+  <section class="view" id="view-advice">
+    <div class="kicker stagger">Модуль · Советы</div><h1 class="stagger" style="--d:60ms">💡 Советы от студентов</h1>
+    <div class="card stagger" style="--d:120ms"><h2>🕶️ Поделиться советом (анонимно)</h2>
+      <form id="advice-form">
+        <div class="field"><label for="a-text">Текст совета *</label><textarea id="a-text" required maxlength="600" placeholder="Например: как сдать матан у Иванова — приходи с решённым типовиком…"></textarea></div>
+        <div class="form-grid mt">
+          <div class="field"><label for="a-tags">Теги</label><input id="a-tags" maxlength="120" placeholder="матан, сессия, Иванов"></div>
+          <div class="field"><label for="a-target">Для кого</label><input id="a-target" list="targets" maxlength="40" placeholder="all"><datalist id="targets"><option value="all"><option value="0294-03"></datalist><div class="hint">all — для всех, или номер группы</div></div>
+          <button class="btn" id="a-submit" type="submit">Опубликовать</button>
+        </div>
+      </form>
+    </div>
+    <div id="advice-list"><div class="skel"></div><div class="skel"></div></div>
+  </section>
+  <section class="view" id="view-weather">
+    <div class="kicker stagger">Модуль · Погода</div><h1 class="stagger" style="--d:60ms">🌤️ Погода в Пскове</h1>
+    <div id="wx-zone" class="stagger" style="--d:120ms"><div class="skel" style="height:220px"></div></div>
+  </section>
+</main>
+<footer>Smart Schedule · сделано студентами для студентов 💜</footer>
+<div class="toasts" id="toasts" aria-live="polite"></div>
