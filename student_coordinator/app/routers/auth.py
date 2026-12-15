@@ -39,6 +39,19 @@ def create_token(user_id: int) -> str:
 @router.post("/register", response_model=ResponseUser)
 def register(user: RegistrationUser, db: Session = Depends(get_db)):
     """Регистрация нового студента"""
+
+    if len(user.password) < 8:
+        raise HTTPException(status_code=400, detail="Пароль должен быть не короче 8 символов")
+
+    has_digit = False
+    for elem in user.password:
+        if elem.isdigit():
+            has_digit = True
+            break
+
+    if not has_digit:
+        raise HTTPException(status_code=400, detail="Пароль должен содержать хотя бы одну цифру")
+
     db_user = db.query(User).filter(User.username == user.username).first()
     if db_user:
         raise HTTPException(status_code=400, detail="Пользователь уже существует")
@@ -66,3 +79,17 @@ def login(user: UserLogin, db: Session = Depends(get_db)):
     
     token = create_token(db_user.id)
     return {"token": token, "user_id": db_user.id}
+
+def decode_token(token: str):
+    try:
+        decoded_text = base64.b64decode(token).decode()
+        payload, signature = decoded_text.split(':')
+        expected_sig = hmac.new(SECRET_KEY.encode(), payload.encode(), hashlib.sha256).hexdigest()
+        if signature != expected_sig:
+            return None
+        user_id_str, exp_time = payload.split(':')
+        if int(exp_time) < int(time.time()):
+            return None
+        return int(user_id_str)
+    except:
+        return None

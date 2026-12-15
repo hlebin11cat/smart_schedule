@@ -14,6 +14,7 @@ class User(Base):
 
     lessons = relationship("Lesson", back_populates="user", cascade="all, delete-orphan")
     tasks = relationship("Task", back_populates="user", cascade="all, delete-orphan")
+    advice = relationship("Advice", back_populates="author", cascade="all, delete-orphan")
 
 
 class Lesson(Base):
@@ -54,3 +55,23 @@ class TaskLink(Base):
     description = Column(String, nullable=True)
 
     task = relationship("Task", back_populates="links")
+
+class Advice(Base):
+    __tablename__ = "advice"
+    id = Column(Integer, primary_key=True, index=True)
+    author_id = Column(Integer, ForeignKey("users.id"))
+    text = Column(String)
+    tags = Column(String)
+    target_group = Column(String, default="all")
+
+    author = relationship("User", back_populates="advice")
+    reactions = relationship("Reaction", back_populates="advice", cascade="all, delete-orphan")
+
+class Reaction(Base):
+    __tablename__ = "reactions"
+    id = Column(Integer, primary_key=True, index=True)
+    advice_id = Column(Integer, ForeignKey("advice.id", ondelete="CASCADE"))
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"))
+    emoji = Column(String, nullable=False)
+    
+    advice = relationship("Advice", back_populates="reactions")

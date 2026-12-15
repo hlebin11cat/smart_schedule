@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import Task, TaskLink
 from app.schemas import CreateTask, ResponseTask, CreateTaskLink, ResponseTaskLink
+from datetime import datetime, timedelta
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
 
@@ -94,3 +95,30 @@ def delete_link_from_task(task_id: int, link_id: int, db: Session = Depends(get_
     db.delete(db_link)
     db.commit()
     return {"message": "Ссылка удалена"}
+
+@router.get("/reminders")
+def get_reminders(user_id: int, days_ahead: int = 3, db: Session = Depends(get_db)):
+    """Получить невыполненные задачи с дедлайном на ближайшие N дней"""
+    today = datetime.now().date()
+    future_date = today + timedelta(days=days_ahead)
+    
+    tasks = db.query(Task).filter(
+        Task.user_id == user_id,
+        Task.is_done == False,
+        Task.deadline >= today,
+        Task.deadline <= future_date
+    ).all()
+    
+    return tasks
+
+@router.get("/search")
+def search_tasks(user_id: int, query: str, db: Session = Depends(get_db)):
+    all_tasks = db.query(Task).filter(Task.user_id == user_id).all()
+    found_tasks = []
+    
+    for task in all_tasks:
+        if query.lower() in task.title.lower():
+            task.links = db.query(TaskLink).filter(TaskLink.task_id == task.id).all()
+            found_tasks.append(task)
+            
+    return found_tasks

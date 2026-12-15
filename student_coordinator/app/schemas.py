@@ -78,3 +78,21 @@ class ResponseToken(BaseModel):
     """Что возвращаем после успешного входа"""
     token: str
     user_id: int
+
+class CreateAdvice(BaseModel):
+    text: str
+    tags: str
+    target_group: str = "all"
+
+class ResponseAdvice(BaseModel):
+    id: int
+    text: str
+    tags: str
+    target_group: str
+
+class CreateReaction(BaseModel):
+    emoji: str
+
+class ResponseReaction(BaseModel):
+    id: int
+    emoji: str
