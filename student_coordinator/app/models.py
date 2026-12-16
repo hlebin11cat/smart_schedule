@@ -19,15 +19,14 @@ class User(Base):
 
 class Lesson(Base):
     __tablename__ = "lessons"
-
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
-    day_of_week = Column(String, nullable=False)   
+    date = Column(String, nullable=True)   # ← НОВОЕ: "2026-12-14"
+    day_of_week = Column(String, nullable=False)
     lesson_number = Column(Integer, nullable=False)
     subject = Column(String, nullable=False)
     room = Column(String, nullable=True)
     teacher = Column(String, nullable=True)
-
     user = relationship("User", back_populates="lessons")
 
 

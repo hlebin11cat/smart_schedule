@@ -28,12 +28,12 @@ def get_tasks(user_id: int, db: Session = Depends(get_db)):
 
 @router.put("/{task_id}/done", response_model=ResponseTask)
 def mark_task_done(task_id: int, db: Session = Depends(get_db)):
-    """Отметить задачу как выполненную."""
+    """Переключить статус задачи (выполнено - активно)."""
     db_task = db.query(Task).filter(Task.id == task_id).first()
     if not db_task:
         raise HTTPException(status_code=404, detail="Задача не найдена")
-    
-    db_task.is_done = True
+
+    db_task.is_done = not db_task.is_done
     db.commit()
     db.refresh(db_task)
     return db_task

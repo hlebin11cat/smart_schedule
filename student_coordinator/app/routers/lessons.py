@@ -18,21 +18,22 @@ def create_lesson(user_id: int, lesson: LessonCreate, db: Session = Depends(get_
     db.refresh(db_lesson)
     return db_lesson
 
-
 @router.get("/", response_model=list[LessonResponse])
 def get_lessons(user_id: int, db: Session = Depends(get_db)):
-    """Получить все уроки пользователя."""
-    return db.query(Lesson).filter(Lesson.user_id == user_id).all()
+    """Получить все уроки пользователя (дни — полными названиями для фронта)."""
+    lessons = db.query(Lesson).filter(Lesson.user_id == user_id).all()
 
+    day_mapping = {
+        'ПНД': 'Понедельник', 'ВТР': 'Вторник', 'СРД': 'Среда',
+        'ЧТВ': 'Четверг', 'ПТН': 'Пятница', 'СБТ': 'Суббота', 'ВСР': 'Воскресенье',
+    }
 
-@router.get("/{lesson_id}", response_model=LessonResponse)
-def get_lesson(lesson_id: int, db: Session = Depends(get_db)):
-    """Получить конкретный урок по ID."""
-    lesson = db.query(Lesson).filter(Lesson.id == lesson_id).first()
-    if not lesson:
-        raise HTTPException(status_code=404, detail="Урок не найден")
-    return lesson
-
+    result = []
+    for lesson in lessons:
+        item = LessonResponse.model_validate(lesson)
+        item.day_of_week = day_mapping.get(lesson.day_of_week, lesson.day_of_week)
+        result.append(item)
+    return result
 
 @router.put("/{lesson_id}", response_model=LessonResponse)
 def update_lesson(lesson_id: int, lesson: LessonCreate, db: Session = Depends(get_db)):
@@ -86,7 +87,8 @@ def import_from_pskgu(
             try:
                 existing = db.query(Lesson).filter(
                     Lesson.user_id == user_id,
-                    Lesson.day_of_week == lesson_data['day_of_week'],
+                    #Lesson.day_of_week == lesson_data['day_of_week'],
+                    Lesson.date == lesson_data['date'], 
                     Lesson.lesson_number == lesson_data['lesson_number']
                 ).first()
                 

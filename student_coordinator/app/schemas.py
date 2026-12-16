@@ -1,5 +1,6 @@
 from pydantic import BaseModel
 from datetime import datetime
+from pydantic import BaseModel, ConfigDict
 from typing import Optional, List
 
 class RegistrationUser(BaseModel):
@@ -52,6 +53,7 @@ class ResponseTask(BaseModel):
 
 class LessonCreate(BaseModel):
     """Создание пары"""
+    date: Optional[str] = None
     day_of_week: str
     lesson_number: int
     subject: str
@@ -61,6 +63,7 @@ class LessonCreate(BaseModel):
 class LessonResponse(BaseModel):
     """Что возвращаем студенту"""
     id: int
+    date: Optional[str]
     day_of_week: str
     lesson_number: int
     subject: str
@@ -84,16 +87,22 @@ class CreateAdvice(BaseModel):
     tags: str
     target_group: str = "all"
 
-class ResponseAdvice(BaseModel):
-    id: int
-    text: str
-    tags: str
-    target_group: str
-    reactions: list = []
-
 class CreateReaction(BaseModel):
     emoji: str
 
 class ResponseReaction(BaseModel):
     id: int
+    advice_id: int
+    user_id: int
     emoji: str
+
+    model_config = ConfigDict(from_attributes=True)
+
+class ResponseAdvice(BaseModel):
+    id: int
+    text: str
+    tags: Optional[str] = None
+    target_group: Optional[str] = "all"
+    author_id: int
+    reactions: List[ResponseReaction] = []
+    model_config = ConfigDict(from_attributes=True)

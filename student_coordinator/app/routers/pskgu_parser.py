@@ -88,6 +88,7 @@ def convert_to_lesson_format(lessons: List[Dict]) -> List[Dict]:
     result = []
     for lesson in lessons:
         result.append({
+            'date': lesson['date'],
             'day_of_week': lesson['day_of_week'],
             'lesson_number': lesson['lesson_number'],
             'subject': lesson['subject'],

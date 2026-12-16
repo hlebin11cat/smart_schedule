@@ -6,6 +6,20 @@
 <title>Обзор · Smart Schedule</title>
 
 <style>
+.pass-wrap{position:relative}
+.pass-wrap input{padding-right:44px}
+.pass-toggle{position:absolute;right:10px;top:50%;transform:translateY(-50%);border:none;background:transparent;color:var(--muted);cursor:pointer;font-size:1rem}
+.rules{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.rule{font-size:.76rem;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:4px 10px;transition:.2s}
+.rule.ok{color:var(--mint);border-color:rgba(52,211,153,.5);background:rgba(52,211,153,.08)}
+.task-right{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.task-actions{display:flex;gap:6px}
+.btn-icon{border:1px solid var(--line);background:rgba(255,255,255,.04);border-radius:8px;width:34px;height:34px;cursor:pointer;font-size:1rem;display:inline-flex;align-items:center;justify-content:center;transition:.15s}
+.btn-icon:hover{transform:translateY(-1px);border-color:var(--accent)}
+.btn-icon.done:hover{border-color:var(--mint);background:rgba(52,211,153,.12)}
+.btn-icon.undo:hover{border-color:var(--amber);background:rgba(255,176,32,.12)}
+.btn-icon.del:hover{border-color:var(--rose,#ff5470);background:rgba(255,84,112,.12)}
+.task-title.done{text-decoration:line-through;opacity:.55}
 :root{--ink:#0d0b1e;--surface:#161331;--surface2:#1d1940;--text:#f4f1ff;--muted:#a9a3cc;--warm:#f6e7c8;--violet:#7c5cff;--magenta:#ff4d9d;--amber:#ffb020;--sky:#38bdf8;--mint:#34d399;--red:#ff5470;--accent:var(--violet);--soft:rgba(124,92,255,.16);--line:rgba(124,92,255,.3);--nav:68px;--ui:'Segoe UI',system-ui,sans-serif;--mono:'Consolas',monospace}
 body[data-route=schedule]{--accent:var(--sky);--soft:rgba(56,189,248,.14);--line:rgba(56,189,248,.32)}
 body[data-route=tasks]{--accent:var(--amber);--soft:rgba(255,176,32,.14);--line:rgba(255,176,32,.32)}
@@ -179,6 +193,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 22px 34px;color:var(--muted);fon
 </style>
 </head>
 <body data-route="overview">
+<div id="toasts"></div>
 <div class="aurora" aria-hidden="true"><span class="a1"></span><span class="a2"></span><span class="a3"></span></div>
 <div class="grain" aria-hidden="true"></div>
 
@@ -190,6 +205,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 22px 34px;color:var(--muted);fon
     <a class="nav-link" href="#/tasks" data-route="tasks">Задачи</a>
     <a class="nav-link" href="#/advice" data-route="advice">Советы</a>
     <a class="nav-link" href="#/weather" data-route="weather">Погода</a>
+    <a class="nav-link" href="#/auth" data-route="auth">Аккаунт</a>
   </nav>
   <span class="nav-dot" id="nav-dot" title="Соединение с сервером"></span>
   <form class="user-chip" id="user-form"><label for="user-id">ID студента</label><input type="number" id="user-id" min="1" value="1"><button type="submit">Загрузить</button></form>
@@ -256,6 +272,293 @@ footer{max-width:1180px;margin:0 auto;padding:0 22px 34px;color:var(--muted);fon
     <div class="kicker stagger">Модуль · Погода</div><h1 class="stagger" style="--d:60ms">🌤️ Погода в Пскове</h1>
     <div id="wx-zone" class="stagger" style="--d:120ms"><div class="skel" style="height:220px"></div></div>
   </section>
+    <section class="view" id="view-auth">
+    <div class="kicker stagger">Модуль · Аккаунт</div><h1 class="stagger" style="--d:60ms">🔐 Регистрация и вход</h1>
+    <div class="grid-2 mt">
+      <div class="card stagger" style="--d:120ms"><h2>🆕 Создать аккаунт</h2>
+        <form id="register-form">
+          <div class="field"><label for="r-username">Логин *</label><input id="r-username" required maxlength="60" placeholder="student2026" autocomplete="username"></div>
+          <div class="field mt"><label for="r-password">Пароль *</label>
+            <div class="pass-wrap"><input id="r-password" type="password" required maxlength="120" placeholder="qwerty12" autocomplete="new-password"><button class="pass-toggle" id="pass-toggle" type="button" aria-label="Показать пароль">👁</button></div>
+            <div class="rules"><span class="rule" id="rule-len">минимум 8 символов</span><span class="rule" id="rule-digit">хотя бы одна цифра</span></div>
+          </div>
+          <div class="field mt"><label for="r-group">Группа</label><input id="r-group" list="groups" maxlength="40" placeholder="0294-03"><datalist id="groups"><option value="0294-03"></datalist></div>
+          <div class="field mt"><label for="r-city">Город</label><input id="r-city" maxlength="60" value="Псков"></div>
+          <button class="btn mt" id="r-submit" type="submit">Создать аккаунт</button>
+          <div class="hint mt">После регистрации ты сразу войдёшь под новым аккаунтом.</div>
+        </form>
+      </div>
+      <div class="card stagger" style="--d:190ms"><h2>⚡️ Быстрый вход</h2>
+        <form id="quick-form">
+          <div class="field"><label for="q-id">ID студента</label><input id="q-id" type="number" min="1" required placeholder="1"></div>
+          <button class="btn mt" type="submit">Войти по ID</button>
+        </form>
+        <div class="hint mt">Уже регистрировался? Введи свой ID — расписание, задачи и советы загрузятся сразу.</div>
+        <div class="mini mt"><span class="mini-num">#</span><div><div class="mini-title">Сейчас активен: <span id="auth-current">1</span></div><div class="mini-sub">ID меняется и в шапке сайта</div></div></div>
+      </div>
+    </div>
+  </section>
 </main>
-<footer>Smart Schedule · сделано студентами для студентов 💜</footer>
+<footer>Smart Schedule · сделано студентами для студентов 💜</footer
 <div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+'use strict';
+const API='',EMOJIS=["👍","👎","❤️","🔥","😂","😮","😢","🎉"],DAYS=['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота'],SHORT={Понедельник:'Пн',Вторник:'Вт',Среда:'Ср',Четверг:'Чт',Пятница:'Пт',Суббота:'Сб'},HUES=['#7c5cff','#38bdf8','#34d399','#ffb020','#ff4d9d','#ff5470'],ROUTES={overview:'Обзор',schedule:'Расписание',tasks:'Задачи',advice:'Советы',weather:'Погода',auth:'Аккаунт'},ZONE={weather:'wx-zone',lessons:'sch-grid',tasks:'task-list',advice:'advice-list'};
+const state={userId:1,weather:null,weatherAt:null,lessons:[],tasks:[],advice:[],reminders:[],searchResults:null,filter:'all',sort:'deadline',q:'',err:{}};
+// Понедельник текущей недели как Date (00:00)
+function weekStart(){
+  const d=new Date();
+  const day=(d.getDay()+6)%7; // 0=Пн ... 6=Вс
+  d.setHours(0,0,0,0);
+  d.setDate(d.getDate()-day);
+  return d;
+}
+// true если lesson.date попадает в текущую неделю
+function inCurrentWeek(l){
+  if(!l.date) return true; // уроки без даты (CSV) показываем всегда
+  const s=weekStart(), e=new Date(s); e.setDate(e.getDate()+7);
+  const d=new Date(l.date);
+  return d>=s && d<e;
+}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(p,o={}){
+    const r=await fetch(API+p,{headers:{'Content-Type':'application/json'},...o});
+    if(!r.ok){
+        let d='Ошибка сервера';
+        try{
+            const e=await r.json();
+            if(e.detail){
+                if(typeof e.detail==='string') d=e.detail;
+                else if(Array.isArray(e.detail)) d=e.detail[0]?.msg||'Проверь введённые данные';
+                else d='Проверь введённые данные';
+            }
+        }catch{}
+        throw new Error(d);
+    }
+    return r.json();
+}
+function toast(m,t='info'){
+  let box=$('toasts');
+  if(!box){box=document.createElement('div');box.id='toasts';document.body.appendChild(box)}
+  const el=document.createElement('div');el.className='toast '+t;
+  el.innerHTML=`<span>${esc(m)}</span><button type="button" aria-label="Закрыть">✕</button>`;
+  const kill=()=>{clearTimeout(tm);el.classList.add('out');setTimeout(()=>el.remove(),240)};
+  const tm=setTimeout(kill,4500);
+  el.querySelector('button').onclick=kill;
+  box.appendChild(el)
+}
+const skel=n=>'<div class="skel"></div>'.repeat(n);
+const empty=(e,t,btn='')=>`<div class="empty"><span class="e">${e}</span>${esc(t)}${btn}</div>`;
+const errBox=(k,t)=>`<div class="error">⚠️ <b>${esc(t)}</b><p>Сервер не ответил. Он точно запущен?</p><button class="btn btn-ghost" type="button" data-action="retry" data-target="${k}">Повторить</button></div>`;
+const fmt=d=>new Date(d).toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
+const left=iso=>{const t=new Date();t.setHours(0,0,0,0);const d=new Date(iso);d.setHours(0,0,0,0);return Math.round((d-t)/864e5)};
+const leftWord=n=>n===0?'сегодня':n===1?'завтра':`через ${n} дн.`;
+const todayName=()=>['Воскресенье','Понедельник','Вторник','Среда','Четверг','Пятница','Суббота'][new Date().getDay()];
+const greet=()=>{const h=new Date().getHours();return h<5?'Доброй ночи, студент':h<12?'Доброе утро, студент':h<18?'Добрый день, студент':'Добрый вечер, студент'};
+const wxEmoji=c=>({'01':'☀️','02':'⛅️','03':'☁️','04':'☁️','09':'🌧','10':'🌦','11':'⛈','13':'❄️','50':'🌫'}[String(c||'').slice(0,2)]||'🌡');
+const urgent=t=>!t.is_done&&t.deadline&&left(t.deadline)>=0&&left(t.deadline)<=3;
+const overdue=t=>!t.is_done&&t.deadline&&left(t.deadline)<0;
+function route(){const r=(location.hash||'#/overview').slice(2);return ROUTES[r]?r:'overview'}
+function applyRoute(){const r=route();document.body.dataset.route=r;document.title=ROUTES[r]+' · Smart Schedule';document.querySelectorAll('.nav-link').forEach(a=>{const on=a.dataset.route===r;a.classList.toggle('active',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});document.querySelectorAll('.view').forEach(v=>v.classList.remove('active','enter'));const v=$('view-'+r);v.classList.add('active');void v.offsetWidth;v.classList.add('enter');scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+async function loadRes(k,url,render,silent){if(!silent&&ZONE[k])$(ZONE[k]).innerHTML=skel(2);try{state[k]=await api(url);delete state.err[k];if(k==='weather')state.weatherAt=new Date()}catch(e){state.err[k]=e.message}render();renderOverview()}
+const loadWeather=s=>loadRes('weather','/weather/',renderWeather,s);
+const loadLessons=s=>loadRes('lessons',`/lessons/?user_id=${state.userId}`,renderSchedule,s);
+const loadTasks=s=>loadRes('tasks',`/tasks/?user_id=${state.userId}`,renderTasks,s);
+const loadReminders=s=>loadRes('reminders',`/tasks/reminders?user_id=${state.userId}&days_ahead=3`,()=>{},s);
+const loadAdvice=s=>loadRes('advice',`/advice/?user_id=${state.userId}`,renderAdvice,s);
+
+const LOADERS={weather:loadWeather,lessons:loadLessons,tasks:loadTasks,reminders:loadReminders,advice:loadAdvice};
+async function loadAll(){$('btn-reload').classList.add('spinning');$('nav-dot').classList.add('loading');await Promise.all([loadWeather(),loadLessons(),loadTasks(),loadReminders(),loadAdvice()]);$('btn-reload').classList.remove('spinning');$('nav-dot').classList.remove('loading')}
+function renderOverview(){
+  $('ov-greeting').textContent=greet();$('ov-date').textContent=new Date().toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
+  if(state.weather){$('ov-wx-emoji').textContent=wxEmoji(state.weather.icon);$('ov-wx-temp').textContent=Math.round(state.weather.temperature)+'°';$('ov-wx-desc').textContent=state.weather.description}
+  const today=todayName(),tl=state.lessons.filter(l=>l.day_of_week===today && inCurrentWeek(l)),act=state.tasks.filter(t=>!t.is_done).length;
+  $('ov-stats').innerHTML=`<div class="tile"><div class="num">${tl.length}</div><div class="lbl">Пар сегодня</div></div><div class="tile info"><div class="num">${act}</div><div class="lbl">Активных задач</div></div><div class="tile fire"><div class="num">${state.reminders.length}</div><div class="lbl">Горит 🔥 (≤ 3 дней)</div></div><div class="tile done"><div class="num">${state.advice.length}</div><div class="lbl">Советов в ленте</div></div>`;
+  const counts=DAYS.map(d=>state.lessons.filter(l=>l.day_of_week===d && inCurrentWeek(l)).length),max=Math.max(1,...counts);
+  $('ov-chart').innerHTML=DAYS.map((d,i)=>`<div class="bar-col" title="${d}: ${counts[i]} пар"><span class="bar-val">${counts[i]}</span><div class="bar ${counts[i]?'':'zero'}" style="height:${Math.max(Math.round(counts[i]/max*100),4)}%;background:linear-gradient(180deg,${HUES[i]},${HUES[i]}55)"></div><span class="bar-day">${SHORT[d]}</span></div>`).join('');
+  $('ov-today').innerHTML=state.err.lessons?errBox('lessons','Расписание не загрузилось'):!tl.length?empty('😴',today==='Воскресенье'?'Сегодня воскресенье — пар нет!':'На сегодня пар нет. Можно выспаться!'):tl.sort((a,b)=>a.lesson_number-b.lesson_number).map(l=>`<div class="mini"><span class="mini-num">${l.lesson_number}</span><div><div class="mini-title">${esc(l.subject)}</div><div class="mini-sub">${l.room?'📍 '+esc(l.room):''}${l.teacher?' · 👨‍🏫 '+esc(l.teacher):''}</div></div></div>`).join('');
+  $('ov-burning').innerHTML=state.err.reminders?errBox('reminders','Напоминания не загрузились'):!state.reminders.length?empty('🎉','Горящих дедлайнов нет — живём спокойно!'):state.reminders.map(t=>`<div class="mini"><span class="mini-num" style="color:var(--amber);background:rgba(255,176,32,.14)">🔥</span><div><div class="mini-title">${esc(t.title)}</div><div class="mini-sub" style="color:var(--amber)">⏰ ${leftWord(left(t.deadline))} · ${fmt(t.deadline)}</div></div></div>`).join('');
+}
+function renderSchedule(){
+  const g=$('sch-grid');
+  if(state.err.lessons){$('sch-summary').textContent='';g.innerHTML=errBox('lessons','Расписание не загрузилось');return}
+  $('sch-summary').textContent=state.lessons.length?`${state.lessons.length} пар за неделю · сегодня ${todayName().toLowerCase()}`:'Пары ещё не добавлены';
+  if(!state.lessons.length){g.innerHTML=empty('📚','Расписание пустое. Добавь пары через Swagger (POST /lessons/) — и они появятся здесь.');return}
+  const today=todayName();
+  g.innerHTML=DAYS.map((day,i)=>{const list=state.lessons.filter(l=>l.day_of_week===day && inCurrentWeek(l)).sort((a,b)=>a.lesson_number-b.lesson_number);
+
+    return `<div class="day-section ${day===today?'today':''}"><div class="day-head"><h3 style="color:${HUES[i]}">${day}</h3>${day===today?'<span class="today-badge">Сегодня</span>':''}</div><div class="card">${list.length?list.map(l=>`<div class="lesson"><span class="lesson-num" style="color:${HUES[i]};background:${HUES[i]}22;border-color:${HUES[i]}55">${l.lesson_number}</span><div><div class="lesson-subj">${esc(l.subject)}</div><div class="lesson-meta">${l.room?'📍 '+esc(l.room):'аудитория не указана'}${l.teacher?' · 👨‍🏫 '+esc(l.teacher):''}</div></div></div>`).join(''):'<div class="day-empty">Пар нет — можно выспаться 😴</div>'}</div></div>`}).join('');
+}
+const dlChip=t=>t.is_done?'<span class="dl-chip done">✅ Сделано</span>':!t.deadline?'<span class="dl-chip">без дедлайна</span>':left(t.deadline)<0?`<span class="dl-chip overdue">Просрочено · ${fmt(t.deadline)}</span>`:left(t.deadline)<=3?`<span class="dl-chip urgent">🔥 ${leftWord(left(t.deadline))} · ${fmt(t.deadline)}</span>`:`<span class="dl-chip">до ${fmt(t.deadline)}</span>`;
+function renderTasks(){
+  const box=$('task-list');
+  if(state.err.tasks&&state.searchResults===null){$('task-count').textContent='';box.innerHTML=errBox('tasks','Задачи не загрузились');return}
+  let list=[...(state.searchResults??state.tasks)];
+  if(state.filter==='active')list=list.filter(t=>!t.is_done);
+  if(state.filter==='done')list=list.filter(t=>t.is_done);
+  if(state.filter==='hot')list=list.filter(urgent);
+  if(state.sort==='deadline')list.sort((a,b)=>(a.deadline?new Date(a.deadline):Infinity)-(b.deadline?new Date(b.deadline):Infinity));
+  if(state.sort==='newest')list.sort((a,b)=>(b.id||0)-(a.id||0));
+  if(state.sort==='title')list.sort((a,b)=>String(a.title).localeCompare(String(b.title),'ru'));
+  $('task-count').textContent=list.length?`Показано: ${list.length}`:'';
+  if(!list.length){box.innerHTML=empty('📝',state.q?'По запросу ничего не нашлось.':state.filter==='hot'?'Ничего не горит — красота! 🎉':state.filter==='done'?'Выполненных задач пока нет.':'Задач пока нет. Добавь первую!',state.filter==='all'&&!state.q?'<br><button class="btn" type="button" data-action="focus-task">＋ Создать задачу</button>':'');return}
+  box.innerHTML=list.map(t=>`<article class="item task-card"><span class="status-dot ${t.is_done?'done':overdue(t)?'overdue':urgent(t)?'urgent':''}"></span><div class="task-body"><div class="task-title ${t.is_done?'done':''}">${esc(t.title)}</div>${t.description?`<div class="task-desc">${esc(t.description)}</div>`:''}${(t.links||[]).length?`<div class="links-count">🔗 ссылок: ${t.links.length}</div>`:''}</div><div class="task-right"><div>${dlChip(t)}</div><div class="task-actions"><button class="btn-icon ${t.is_done?'undo':'done'}" type="button" data-action="toggle-task" data-id="${t.id}" title="${t.is_done?'Вернуть в активные':'Отметить выполненной'}">${t.is_done?'↩️':'✅'}</button><button class="btn-icon del" type="button" data-action="del-task" data-id="${t.id}" title="Удалить задачу">🗑</button></div></div></article>`).join('');
+}
+function renderAdvice(){
+  const box=$('advice-list');
+  if(state.err.advice){box.innerHTML=errBox('advice','Советы не загрузились');return}
+  if(!state.advice.length){box.innerHTML=empty('💡','Советов пока нет. Поделись первым — анонимно!','<br><button class="btn" type="button" data-action="focus-advice">💡 Написать совет</button>');return}
+  box.innerHTML=state.advice.map(a=>{
+    const counts={};(a.reactions||[]).forEach(r=>counts[r.emoji]=(counts[r.emoji]||0)+1);
+    const badges=Object.keys(counts).map(e=>`<span class="reaction-badge">${e}<b>${counts[e]}</b></span>`).join('');
+    const buttons=EMOJIS.map(e=>`<button class="react-btn" type="button" data-action="react" data-id="${a.id}" data-emoji="${e}" aria-label="Реакция ${e}">${e}</button>`).join('');
+    const tags=String(a.tags||'').split(',').map(t=>t.trim()).filter(Boolean).map(t=>`<span class="tag">#${esc(t)}</span>`).join('');
+    return `<article class="item advice-card"><button class="advice-del" type="button" data-action="del-advice" data-id="${a.id}" title="Удалить (только свой)">🗑</button><div class="advice-text">${esc(a.text)}</div>${tags?`<div class="tag-row">${tags}</div>`:''}<div class="target-badge">👥 ${a.target_group==='all'?'для всех':'для группы '+esc(a.target_group)}</div>${badges?`<div class="reactions">${badges}</div>`:''}<div class="react-row">${buttons}</div></article>`}).join('');
+}
+function renderWeather(){
+  const z=$('wx-zone');
+
+  if(state.err.weather){z.innerHTML=errBox('weather','Погода не загрузилась');return}
+  if(!state.weather){z.innerHTML=skel(1);return}
+  const w=state.weather,t=w.temperature,mood=t<=0?'freeze':t<=10?'cold':t<=20?'':'warm';
+  const hint=t<=-10?'🥶 Дубак! Пуховик, шапка и термос с чаем — обязательно.':t<=0?'🧣 Морозно. Шапка и шарф — твои лучшие друзья по дороге на пары.':t<=10?'🧥 Прохладно. Куртка + что-то тёплое под низ — в самый раз.':t<=20?'😎 Комфортно! Лёгкая куртка — и можно гулять после пар.':'🥵 Жара! Вода с собой, на пары — в футболке.';
+  z.innerHTML=`<div class="wx-hero ${mood}"><img class="wx-icon" id="wx-icon" src="https://openweathermap.org/img/wn/${esc(w.icon)}@2x.png" alt="${esc(w.description)}"><div><div class="wx-temp">${Math.round(t)}°C</div><div class="wx-desc">${esc(w.description)}</div><div class="wx-city">📍 ${esc(w.city)} · данные OpenWeatherMap</div><div class="wx-updated">Обновлено в ${state.weatherAt.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}</div></div></div><div class="wx-hint">${hint}</div><div class="wx-actions"><button class="btn btn-ghost" type="button" data-action="refresh-weather">⟳ Обновить погоду</button></div>`;
+  $('wx-icon').onerror=function(){this.outerHTML=`<span class="wx-emoji">${wxEmoji(w.icon)}</span>`};
+}
+function setUser(id){state.userId=id;try{localStorage.setItem('ss_user',id)}catch{}$('user-id').value=id;$('auth-current').textContent=id;state.searchResults=null;state.q='';filterUI();loadAll()}
+function updateRules(){const p=$('r-password').value;$('rule-len').classList.toggle('ok',p.length>=8);$('rule-digit').classList.toggle('ok',/\d/.test(p))}
+async function submitRegister(e){
+  e.preventDefault();
+  const username=$('r-username').value.trim(),password=$('r-password').value;
+  if(!username){toast('Введи логин','error');return}
+  if(password.length<8||!/\d/.test(password)){toast('Пароль: минимум 8 символов и хотя бы одна цифра','error');$('r-password').focus();return}
+  const btn=$('r-submit');btn.disabled=true;
+  try{
+    // 1. Регистрация
+    const data=await api('/auth/register',{method:'POST',body:JSON.stringify({username,password,group_number:$('r-group').value.trim(),city:$('r-city').value.trim()||'Псков'})});
+    if(!data||!data.id)throw new Error('Сервер не вернул ID пользователя');
+    
+    toast(`Аккаунт создан! Твой ID: ${data.id} 🎉`,'success');
+
+// ✅ Сначала считываем группу
+    const groupId=$('r-group').value.trim();
+
+// ✅ Потом сбрасываем форму
+    $('register-form').reset();
+    $('r-city').value='Псков';
+    updateRules();
+    if(groupId){
+      toast('⏳ Загружаю расписание группы...','info');
+      try{
+        const importResult=await api(`/lessons/import-pskgu?user_id=${data.id}&group_id=${groupId}&weeks_ahead=2`,{method:'POST'});
+        toast(`✅ Расписание загружено: ${importResult.created} пар`,'success');
+      }catch(err){
+        toast('⚠️ Расписание не загрузилось: '+err.message,'error');
+      }
+    }
+    
+    // 3. Переключаем пользователя и загружаем данные
+    setUser(Number(data.id));
+    location.hash='#/overview';
+  }catch(err){toast(err.message,'error')}
+  finally{btn.disabled=false}
+}
+async function submitTask(e){
+  e.preventDefault();const title=$('t-title').value.trim();if(!title)return;
+  const btn=$('t-submit');btn.disabled=true;
+  const body={title,description:$('t-desc').value.trim(),deadline:$('t-date').value||null};
+  const temp={id:Date.now(),...body,user_id:Number(state.userId),is_done:false,links:[]};
+  state.tasks.unshift(temp);state.searchResults=null;state.q='';$('task-search').value='';renderTasks();renderOverview();
+  try{
+    // ✅ user_id теперь в query, а не в теле
+    await api(`/tasks/?user_id=${state.userId}`,{method:'POST',body:JSON.stringify(body)});
+    toast('Задача добавлена ✅','success');
+    $('task-form').reset();
+    await Promise.all([loadTasks(true),loadReminders(true)])
+  }catch(err){
+    state.tasks=state.tasks.filter(t=>t!==temp);
+    renderTasks();renderOverview();
+    toast(err.message,'error')
+  }finally{btn.disabled=false}
+}
+async function submitAdvice(e){
+  e.preventDefault();const text=$('a-text').value.trim();if(!text)return;
+  const btn=$('a-submit');btn.disabled=true;
+  try{await api(`/advice/?user_id=${state.userId}`,{method:'POST',body:JSON.stringify({text,tags:$('a-tags').value.trim(),target_group:$('a-target').value.trim()||'all'})});toast('Совет опубликован анонимно 🎉','success');$('advice-form').reset();await loadAdvice(true)}
+  catch(err){toast(err.message,'error')}finally{btn.disabled=false}
+}
+async function react(id,emoji,btn){
+  const a=state.advice.find(x=>x.id===id);if(!a)return;
+  btn.classList.add('pop');setTimeout(()=>btn.classList.remove('pop'),360);
+  const tmp={id:'tmp'+Math.random(),emoji};(a.reactions||(a.reactions=[])).push(tmp);renderAdvice();
+  try{await api(`/advice/${id}/react?user_id=${state.userId}`,{method:'POST',body:JSON.stringify({emoji})});await loadAdvice(true)}
+  catch(err){a.reactions=a.reactions.filter(r=>r!==tmp);renderAdvice();toast(err.message,'error')}
+}
+async function toggleTask(id,btn){
+  const t=state.tasks.find(x=>x.id===id);if(!t)return;
+  const prev=t.is_done;t.is_done=!prev;renderTasks();renderOverview();
+  try{
+    const updated=await api(`/tasks/${id}/done`,{method:'PUT'});
+    t.is_done=updated.is_done;
+    toast(t.is_done?'✅ Отмечено выполненным':'↩️ Возвращено в активные','success');
+    await Promise.all([loadTasks(true),loadReminders(true)]);
+  }catch(err){t.is_done=prev;renderTasks();renderOverview();toast(err.message,'error')}
+}
+async function deleteTask(id){
+  const i=state.tasks.findIndex(x=>x.id===id);if(i<0)return;
+  const [item]=state.tasks.splice(i,1);renderTasks();renderOverview();
+  try{
+    await api(`/tasks/${id}`,{method:'DELETE'});
+    toast('Задача удалена','success');
+    await Promise.all([loadTasks(true),loadReminders(true)]);
+  }catch(err){state.tasks.splice(i,0,item);renderTasks();renderOverview();toast(err.message,'error')}
+}
+async function delAdvice(id){
+  const i=state.advice.findIndex(a=>a.id===id);if(i<0)return;
+  const [item]=state.advice.splice(i,1);renderAdvice();renderOverview();
+  try{await api(`/advice/${id}?user_id=${state.userId}`,{method:'DELETE'});toast('Совет удалён','success')}
+  catch(err){state.advice.splice(i,0,item);renderAdvice();renderOverview();toast(err.message,'error')}
+}
+let searchTimer=null;
+function onSearch(){clearTimeout(searchTimer);searchTimer=setTimeout(async()=>{const q=$('task-search').value.trim();state.q=q;if(!q){state.searchResults=null;renderTasks();return}$('task-list').innerHTML=skel(1);try{state.searchResults=await api(`/tasks/search?user_id=${state.userId}&query=${encodeURIComponent(q)}`)||[]}catch(err){toast(err.message,'error');state.searchResults=null}renderTasks()},300)}
+function filterUI(){document.querySelectorAll('#task-filters .chip').forEach(c=>c.classList.toggle('active',c.dataset.filter===state.filter));$('task-sort').value=state.sort;$('task-search').value=state.q}
+
+function onClick(e){
+  const el=e.target.closest('[data-action]');if(!el)return;const a=el.dataset.action;
+  if(a==='toggle-task')toggleTask(Number(el.dataset.id),el);
+  if(a==='del-task')deleteTask(Number(el.dataset.id));
+  if(a==='go-weather')location.hash='#/weather';
+  else if(a==='focus-task'){location.hash='#/tasks';setTimeout(()=>$('t-title').focus(),350)}
+  else if(a==='focus-advice'){location.hash='#/advice';setTimeout(()=>$('a-text').focus(),350)}
+  else if(a==='reload-all')loadAll();
+  else if(a==='refresh-weather')loadWeather();
+  else if(a==='retry')LOADERS[el.dataset.target]?.();
+  else if(a==='chip'){state.filter=el.dataset.filter;filterUI();renderTasks()}
+  else if(a==='reset'){state.filter='all';state.sort='deadline';state.q='';state.searchResults=null;filterUI();renderTasks()}
+  else if(a==='react')react(+el.dataset.id,el.dataset.emoji,el);
+  else if(a==='del-advice')delAdvice(+el.dataset.id);
+}
+function init(){
+  try{const u=parseInt(localStorage.getItem('ss_user'),10);if(u>0)state.userId=u}catch{}
+  $('user-id').value=state.userId;$('auth-current').textContent=state.userId;
+  document.body.addEventListener('click',onClick);
+  addEventListener('hashchange',applyRoute);
+  addEventListener('keydown',e=>{if(e.key==='/'&&route()==='tasks'&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)){e.preventDefault();$('task-search').focus()}});
+  $('user-form').onsubmit=e=>{e.preventDefault();const u=parseInt($('user-id').value,10);setUser(u>0?u:1);toast(`Данные студента #${state.userId} загружаются…`)};
+  $('quick-form').onsubmit=e=>{e.preventDefault();const u=parseInt($('q-id').value,10);if(!(u>0)){toast('Введи корректный ID','error');return}setUser(u);toast(`Ты вошёл как студент #${u} ✅`,'success');location.hash='#/overview'};
+  $('register-form').addEventListener('submit',submitRegister);
+  $('r-password').addEventListener('input',updateRules);
+  $('pass-toggle').onclick=()=>{const p=$('r-password');p.type=p.type==='password'?'text':'password';$('pass-toggle').textContent=p.type==='password'?'👁':'🙈'};
+  $('task-form').addEventListener('submit',submitTask);
+  $('advice-form').addEventListener('submit',submitAdvice);
+  $('task-search').addEventListener('input',onSearch);
+  $('task-sort').addEventListener('change',()=>{state.sort=$('task-sort').value;renderTasks()});
+  if(!location.hash)history.replaceState(null,'','#/overview');
+  applyRoute();renderOverview();loadAll();
+}
+init();
+</script>
+</body>
+</html>
