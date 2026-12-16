@@ -208,7 +208,6 @@ footer{max-width:1180px;margin:0 auto;padding:0 22px 34px;color:var(--muted);fon
     <a class="nav-link" href="#/auth" data-route="auth">Аккаунт</a>
   </nav>
   <span class="nav-dot" id="nav-dot" title="Соединение с сервером"></span>
-  <form class="user-chip" id="user-form"><label for="user-id">ID студента</label><input type="number" id="user-id" min="1" value="1"><button type="submit">Загрузить</button></form>
   <button class="icon-btn" id="btn-reload" type="button" data-action="reload-all" aria-label="Обновить всё">⟳</button>
   <button class="btn" type="button" data-action="focus-task">＋ Задача</button>
 </header>
@@ -288,13 +287,17 @@ footer{max-width:1180px;margin:0 auto;padding:0 22px 34px;color:var(--muted);fon
           <div class="hint mt">После регистрации ты сразу войдёшь под новым аккаунтом.</div>
         </form>
       </div>
-      <div class="card stagger" style="--d:190ms"><h2>⚡️ Быстрый вход</h2>
-        <form id="quick-form">
-          <div class="field"><label for="q-id">ID студента</label><input id="q-id" type="number" min="1" required placeholder="1"></div>
-          <button class="btn mt" type="submit">Войти по ID</button>
+      <div class="login-form">
+        <h3>⚡️ Вход в аккаунт</h3>
+        <form id="login-form" onsubmit="submitLogin(event)">
+          <label>Логин</label>
+          <input id="l-username" type="text" required>
+    
+          <label>Пароль</label>
+          <input id="l-password" type="password" required>
+    
+          <button type="submit">Войти</button>
         </form>
-        <div class="hint mt">Уже регистрировался? Введи свой ID — расписание, задачи и советы загрузятся сразу.</div>
-        <div class="mini mt"><span class="mini-num">#</span><div><div class="mini-title">Сейчас активен: <span id="auth-current">1</span></div><div class="mini-sub">ID меняется и в шапке сайта</div></div></div>
       </div>
     </div>
   </section>
@@ -427,8 +430,25 @@ function renderWeather(){
   z.innerHTML=`<div class="wx-hero ${mood}"><img class="wx-icon" id="wx-icon" src="https://openweathermap.org/img/wn/${esc(w.icon)}@2x.png" alt="${esc(w.description)}"><div><div class="wx-temp">${Math.round(t)}°C</div><div class="wx-desc">${esc(w.description)}</div><div class="wx-city">📍 ${esc(w.city)} · данные OpenWeatherMap</div><div class="wx-updated">Обновлено в ${state.weatherAt.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}</div></div></div><div class="wx-hint">${hint}</div><div class="wx-actions"><button class="btn btn-ghost" type="button" data-action="refresh-weather">⟳ Обновить погоду</button></div>`;
   $('wx-icon').onerror=function(){this.outerHTML=`<span class="wx-emoji">${wxEmoji(w.icon)}</span>`};
 }
-function setUser(id){state.userId=id;try{localStorage.setItem('ss_user',id)}catch{}$('user-id').value=id;$('auth-current').textContent=id;state.searchResults=null;state.q='';filterUI();loadAll()}
+function setUser(id){state.userId=id;try{localStorage.setItem('ss_user',id)}catch{}const ui=$('user-id');if(ui)ui.value=id;const ac=$('auth-current');if(ac)ac.textContent=id;state.searchResults=null;state.q='';filterUI();loadAll()}
 function updateRules(){const p=$('r-password').value;$('rule-len').classList.toggle('ok',p.length>=8);$('rule-digit').classList.toggle('ok',/\d/.test(p))}
+async function submitLogin(e){
+  e.preventDefault();
+  const username=$('l-username').value.trim(),password=$('l-password').value;
+  if(!username||!password){toast('Введи логин и пароль','error');return}
+  
+  const btn=e.target.querySelector('button');btn.disabled=true;
+  try{
+    const data=await api('/auth/login',{method:'POST',body:JSON.stringify({username,password})});
+    if(!data||!data.user_id)throw new Error('Сервер не вернул ID пользователя');
+    
+    toast(`Добро пожаловать, ${username}! 🎉`,'success');
+    $('login-form').reset();
+    setUser(Number(data.user_id));
+    location.hash='#/overview';
+  }catch(err){toast(err.message,'error')}
+  finally{btn.disabled=false}
+}
 async function submitRegister(e){
   e.preventDefault();
   const username=$('r-username').value.trim(),password=$('r-password').value;
@@ -542,19 +562,20 @@ function onClick(e){
 }
 function init(){
   try{const u=parseInt(localStorage.getItem('ss_user'),10);if(u>0)state.userId=u}catch{}
-  $('user-id').value=state.userId;$('auth-current').textContent=state.userId;
+  
   document.body.addEventListener('click',onClick);
   addEventListener('hashchange',applyRoute);
   addEventListener('keydown',e=>{if(e.key==='/'&&route()==='tasks'&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)){e.preventDefault();$('task-search').focus()}});
-  $('user-form').onsubmit=e=>{e.preventDefault();const u=parseInt($('user-id').value,10);setUser(u>0?u:1);toast(`Данные студента #${state.userId} загружаются…`)};
-  $('quick-form').onsubmit=e=>{e.preventDefault();const u=parseInt($('q-id').value,10);if(!(u>0)){toast('Введи корректный ID','error');return}setUser(u);toast(`Ты вошёл как студент #${u} ✅`,'success');location.hash='#/overview'};
-  $('register-form').addEventListener('submit',submitRegister);
-  $('r-password').addEventListener('input',updateRules);
-  $('pass-toggle').onclick=()=>{const p=$('r-password');p.type=p.type==='password'?'text':'password';$('pass-toggle').textContent=p.type==='password'?'👁':'🙈'};
-  $('task-form').addEventListener('submit',submitTask);
-  $('advice-form').addEventListener('submit',submitAdvice);
-  $('task-search').addEventListener('input',onSearch);
-  $('task-sort').addEventListener('change',()=>{state.sort=$('task-sort').value;renderTasks()});
+  
+  const rf=$('register-form'); if(rf) rf.addEventListener('submit',submitRegister);
+  const rp=$('r-password'); if(rp) rp.addEventListener('input',updateRules);
+  const pt=$('pass-toggle'); if(pt) pt.onclick=()=>{const p=$('r-password');p.type=p.type==='password'?'text':'password';pt.textContent=p.type==='password'?'👁':'🙈'};
+  
+  const tf=$('task-form'); if(tf) tf.addEventListener('submit',submitTask);
+  const af=$('advice-form'); if(af) af.addEventListener('submit',submitAdvice);
+  const ts=$('task-search'); if(ts) ts.addEventListener('input',onSearch);
+  const tsort=$('task-sort'); if(tsort) tsort.addEventListener('change',()=>{state.sort=tsort.value;renderTasks()});
+  
   if(!location.hash)history.replaceState(null,'','#/overview');
   applyRoute();renderOverview();loadAll();
 }
